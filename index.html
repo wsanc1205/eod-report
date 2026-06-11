@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EOD Report</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f6f7f9;
+    --border: #e2e5ea;
+    --text: #1f2430;
+    --muted: #6b7280;
+    --accent: #25d366;        /* WhatsApp green */
+    --accent-dark: #1da851;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
+    background: transparent;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 16px; }
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 16px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 11px;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37,211,102,0.15);
+  }
+  .row { display: flex; gap: 12px; margin-bottom: 14px; }
+  .row > div { flex: 1; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  textarea {
+    min-height: 200px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    background: var(--surface);
+    resize: vertical;
+  }
+  .buttons { display: flex; gap: 10px; margin-top: 12px; }
+  button {
+    font-size: 15px;
+    font-weight: 500;
+    font-family: inherit;
+    border-radius: var(--radius);
+    padding: 11px 16px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+  }
+  button:active { transform: scale(0.985); }
+  #copy {
+    flex: 1;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  #copy:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .hint { font-size: 12px; color: var(--muted); margin: 14px 0 0; }
+  @media (max-width: 480px) {
+    .wrap { padding: 8px; }
+    .row { flex-direction: column; gap: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>End of day report</h1>
+
+    <div class="row">
+      <div>
+        <label for="f-name">Your name</label>
+        <input type="text" id="f-name" placeholder="Type your name" autocomplete="off" />
+      </div>
+      <div>
+        <label for="f-date">Date</label>
+        <input type="date" id="f-date" />
+      </div>
+    </div>
+
+    <div class="grid">
+      <div><label for="f-touched">Tickets touched</label><input type="number" min="0" inputmode="numeric" id="f-touched" placeholder="0" /></div>
+      <div><label for="f-resolved">Tickets resolved</label><input type="number" min="0" inputmode="numeric" id="f-resolved" placeholder="0" /></div>
+      <div><label for="f-esc">Escalations created</label><input type="number" min="0" inputmode="numeric" id="f-esc" placeholder="0" /></div>
+      <div><label for="f-rev">Negative reviews responded</label><input type="number" min="0" inputmode="numeric" id="f-rev" placeholder="0" /></div>
+      <div><label for="f-alertp">Alert shipments present</label><input type="number" min="0" inputmode="numeric" id="f-alertp" placeholder="0" /></div>
+      <div><label for="f-alertr">Alert shipments resolved</label><input type="number" min="0" inputmode="numeric" id="f-alertr" placeholder="0" /></div>
+      <div><label for="f-ref">Refunds / replacements issued</label><input type="number" min="0" inputmode="numeric" id="f-ref" placeholder="0" /></div>
+    </div>
+
+    <label for="out">WhatsApp message (ready to copy)</label>
+    <textarea id="out" readonly></textarea>
+
+    <div class="buttons">
+      <button id="copy" type="button">Copy message</button>
+      <button id="clear" type="button">Clear</button>
+    </div>
+
+    <p class="hint">Each time this page is opened it starts blank — nobody sees the previous person's numbers.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var ids = ["name", "date", "touched", "resolved", "esc", "rev", "alertp", "alertr", "ref"];
+  var el = {};
+  ids.forEach(function (k) { el[k] = document.getElementById("f-" + k); });
+  var out = document.getElementById("out");
+
+  var t = new Date();
+  el.date.value = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+
+  function n(v) { var x = parseInt(v, 10); return isNaN(x) ? 0 : x; }
+
+  function build() {
+    var name = el.name.value || "(name)";
+    var date = el.date.value || "(date)";
+    out.value =
+      "*EOD Report — " + name + "*\n" +
+      date + "\n\n" +
+      "🎟️ Tickets touched: " + n(el.touched.value) + "\n" +
+      "✅ Tickets resolved: " + n(el.resolved.value) + "\n" +
+      "⏫ Escalations created: " + n(el.esc.value) + "\n" +
+      "⭐ Negative reviews responded: " + n(el.rev.value) + "\n" +
+      "🚨 Alert shipments present: " + n(el.alertp.value) + "\n" +
+      "✔️ Alert shipments resolved: " + n(el.alertr.value) + "\n" +
+      "💸 Refunds / replacements issued: " + n(el.ref.value);
+  }
+
+  ids.forEach(function (k) {
+    el[k].addEventListener("input", build);
+    el[k].addEventListener("change", build);
+  });
+  build();
+
+  document.getElementById("copy").addEventListener("click", function () {
+    var btn = this;
+    out.select();
+    out.setSelectionRange(0, 99999);
+    function done() {
+      btn.textContent = "Copied ✓";
+      setTimeout(function () { btn.textContent = "Copy message"; }, 1500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(out.value).then(done, function () {
+        try { document.execCommand("copy"); } catch (e) {}
+        done();
+      });
+    } else {
+      try { document.execCommand("copy"); } catch (e) {}
+      done();
+    }
+  });
+
+  document.getElementById("clear").addEventListener("click", function () {
+    ["touched", "resolved", "esc", "rev", "alertp", "alertr", "ref"].forEach(function (k) { el[k].value = ""; });
+    el.name.value = "";
+    build();
+  });
+})();
+</script>
+</body>
+</html>
